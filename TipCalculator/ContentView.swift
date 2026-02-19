@@ -8,12 +8,24 @@
 import SwiftUI
 
 struct ContentView: View {
+    let calculation = Calculation()
     
     @State private var enteredAmount: String = ""
-    @State private var tipAmount: Double = 0
-    @State private var totalAmount: Double = 0
     @State private var tipSlider: Double = 15
     @State private var showInvalidAmountAlert: Bool = false
+    
+    var amount: Double {
+        guard let number = Double(enteredAmount) else {
+            return 0
+        }
+        return number
+    }
+    var tip: Double {
+        return calculation.calculateTip(of: amount, with: tipSlider) ?? 0
+    }
+    var totalAmount: Double {
+        return amount + tip
+    }
     
     var body: some View {
         VStack(spacing: 40) {
@@ -25,31 +37,20 @@ struct ContentView: View {
                     .font(.system(size: 70, weight: .semibold, design: .rounded))
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.center)
+                    .onChange(of: enteredAmount) {
+                        showInvalidAmountAlert = !calculation.validateInput(enteredAmount)
+                    }
             }
             
             Text("Tip: \(tipSlider, specifier: "%.0f")%")
             
             Slider(value: $tipSlider, in: 0...50, step: 1)
-                .onChange(of: tipSlider) {
-                    guard let amount = Double(enteredAmount) else {
-                        showInvalidAmountAlert = true
-                        return
-                    }
-                    
-                    guard let tip = Calculation().calculateTip(of: amount, with: tipSlider) else {
-                        print("Bill amount cannot be negative.")
-                        return
-                    }
-                    
-                    tipAmount = tip
-                    totalAmount = amount + tipAmount
-                }
             
             VStack {
                 Text("Tip")
                     .foregroundColor(.secondary)
                     .font(.caption)
-                Text(tipAmount, format: .currency(code: "USD"))
+                Text(tip, format: .currency(code: "USD"))
                     .font(.title.bold())
             }
             .padding(.top, 20)
@@ -80,5 +81,10 @@ struct Calculation {
         guard enteredAmount >= 0 && tip >= 0 else { return nil }
         let tipPercentage = tip / 100
         return enteredAmount * tipPercentage
+    }
+    
+    func validateInput(_ input: String) -> Bool {
+        guard (Double(input) != nil) else { return false }
+        return true
     }
 }
